@@ -29,7 +29,7 @@
 
 ```mermaid
 %%{init: {"flowchart": {"wrappingWidth": 360}} }%%
-flowchart LR
+flowchart TD
     A["재실"] --> B["회의"] --> C["강의"] --> D["교내"] --> E["교외"] --> F["퇴근"]
     F -->|"다시"| A
     E -->|"구성원 2명"| R["연구실"] --> F
