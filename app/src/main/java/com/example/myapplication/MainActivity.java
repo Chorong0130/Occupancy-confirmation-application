@@ -2,7 +2,6 @@ package com.example.myapplication;
 
 import android.graphics.Color;
 import android.os.Bundle;
-import android.view.View;
 import android.view.WindowManager;
 import android.view.animation.Animation;
 import android.view.animation.AnimationUtils;
@@ -10,334 +9,399 @@ import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.TextView;
 
-import androidx.activity.EdgeToEdge;
 import androidx.appcompat.app.AppCompatActivity;
-import androidx.core.graphics.Insets;
-import androidx.core.view.ViewCompat;
-import androidx.core.view.WindowInsetsCompat;
 
+import java.util.Arrays;
 import java.util.Timer;
 import java.util.TimerTask;
 
 public class MainActivity extends AppCompatActivity {
 
-    //static RequestQueue requestQueue;
+    // =========================================================
+    // 구성원 및 상태 설정
+    // =========================================================
+
+    private static final int MEMBER_COUNT = 6;
+    private static final String KEY_MEMBER_STATES = "member_states";
+
+    private static final int STATE_INITIAL = -1;
+    private static final int STATE_PRESENT = 0;
+    private static final int STATE_LECTURE = 2;
+
+    // 구성원 1~4번: 6단계
+    private static final int[] NORMAL_STATES = {
+            R.string.status_present,
+            R.string.status_meeting,
+            R.string.status_lecture,
+            R.string.status_on_campus,
+            R.string.status_off_campus,
+            R.string.status_off_work
+    };
+
+    // 구성원 5~6번: 7단계
+    private static final int[] EXTENDED_STATES = {
+            R.string.status_present,
+            R.string.status_meeting,
+            R.string.status_lecture,
+            R.string.status_on_campus,
+            R.string.status_off_campus,
+            R.string.status_lab,
+            R.string.status_off_work
+    };
+
+    private static final int[] BUTTON_IDS = {
+            R.id.imageButton,
+            R.id.imageButton2,
+            R.id.imageButton3,
+            R.id.imageButton4,
+            R.id.imageButton5,
+            R.id.imageButton6
+    };
+
+    private static final int[] IMAGE_IDS = {
+            R.id.imageView,
+            R.id.imageView2,
+            R.id.imageView3,
+            R.id.imageView4,
+            R.id.imageView5,
+            R.id.imageView6
+    };
+
+    private static final int[] STATUS_TEXT_IDS = {
+            R.id.textView,
+            R.id.textView2,
+            R.id.textView3,
+            R.id.textView4,
+            R.id.textView5,
+            R.id.textView6
+    };
+
+    // 재실 상태에서 실행할 애니메이션
+    private static final int[] MOVE1_ANIMATIONS = {
+            R.anim.kkhmove1,
+            R.anim.jswmove1,
+            R.anim.hhsmove1,
+            R.anim.sshmove1,
+            R.anim.drchangmove1,
+            R.anim.rwjmove1
+    };
+
+    // 강의 상태에서 실행할 애니메이션
+    private static final int[] MOVE2_ANIMATIONS = {
+            R.anim.kkhmove2,
+            R.anim.jswmove2,
+            R.anim.hhsmove2,
+            R.anim.sshmove2,
+            R.anim.drchangmove2,
+            R.anim.rwjmove2
+    };
+
+    // 구성원별 현재 표시 상태
+    private final int[] memberStates = new int[MEMBER_COUNT];
+
+    private final ImageView[] memberImages = new ImageView[MEMBER_COUNT];
+    private final TextView[] statusTextViews = new TextView[MEMBER_COUNT];
+
+    // =========================================================
+    // RGB 색상 순환 설정
+    // =========================================================
+
+    private static final int MAX_COLOR = 200;
+    private static final int TICK = 50;
+    private static final int COLOR_STEP = MAX_COLOR / TICK;
+    private static final long TIMER_INTERVAL_MS = 17L;
+
+    // 기존 RGB 변화 방향 유지
+    private static final int[][] COLOR_VECTORS = {
+            { COLOR_STEP, 0, 0 },
+            { 0, 0, -COLOR_STEP },
+            { 0, COLOR_STEP, 0 },
+            { -COLOR_STEP, 0, 0 },
+            { 0, 0, COLOR_STEP },
+            { 0, -COLOR_STEP, 0 }
+    };
+
+    private final int[] rgbColor = { 0, 0, 0 };
+    private long colorTime = 0L;
+    private int colorVectorIndex = 0;
+    private Timer colorTimer;
+
+    // =========================================================
+    // Activity 생명주기
+    // =========================================================
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
 
-        getWindow().addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN);
-        // 콘텐츠 뷰 설정
+        getWindow().addFlags(
+                WindowManager.LayoutParams.FLAG_FULLSCREEN
+        );
+
         setContentView(R.layout.activity_main);
 
+        getWindow().addFlags(
+                WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
+                        | WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED
+                        | WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON
+        );
 
-        getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON |
-                WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED |
-                WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON);
+        // 최초 실행 시 상태 문구가 표시되지 않도록 초기화
+        Arrays.fill(memberStates, STATE_INITIAL);
 
+        // 화면 회전 및 Activity 재생성 시 상태 복원
+        restoreMemberStates(savedInstanceState);
 
-        ImageView imageView = findViewById(R.id.imageView);
-        ImageView imageView2 = findViewById(R.id.imageView2);
-        ImageView imageView3 = findViewById(R.id.imageView3);
-        ImageView imageView4 = findViewById(R.id.imageView4);
-        ImageView imageView5 = findViewById(R.id.imageView5);
-        ImageView imageView6 = findViewById(R.id.imageView6);
-        //ImageView dance_drchang = findViewById(R.id.dance_drchang);
-        TextView textView = findViewById(R.id.textView);
-        TextView textView2 = findViewById(R.id.textView2);
-        TextView textView3 = findViewById(R.id.textView3);
-        TextView textView4 = findViewById(R.id.textView4);
-        TextView textView5 = findViewById(R.id.textView5);
-        TextView textView6 = findViewById(R.id.textView6);
-        ImageButton btn1 = findViewById(R.id.imageButton);
-        ImageButton btn2 = findViewById(R.id.imageButton2);
-        ImageButton btn3 = findViewById(R.id.imageButton3);
-        ImageButton btn4 = findViewById(R.id.imageButton4);
-        ImageButton btn5 = findViewById(R.id.imageButton5);
-        ImageButton btn6 = findViewById(R.id.imageButton6);
-        //AnimationDrawable aniDanceDrawable5 = (AnimationDrawable) dance_drchang.getDrawable();
+        // View 초기화 및 공통 클릭 리스너 등록
+        initializeMemberViews();
+    }
 
-        Timer timer = new Timer();
-        TimerTask timerTask = new TimerTask() {
-            int time = 0;
-            final int[] color = {0, 0, 0};
-            int vidx = 0;
-            final int maxColor = 200;
-            final int tick = 50;
-            final int[][] v = {
-                    { (maxColor / tick), 0, 0},
-                    {0, 0,  (-maxColor / tick)},
-                    {0,  (maxColor / tick), 0},
-                    { (-maxColor / tick), 0, 0},
-                    {0, 0,  (maxColor / tick)},
-                    {0,  (-maxColor / tick), 0},
-            };
+    @Override
+    protected void onStart() {
+        super.onStart();
+        startColorTimer();
+    }
 
-            @Override
-            public void run() {
-                MainActivity.this.runOnUiThread(() -> {
-                    if (time != 0 && time % tick == 0) {
-                        vidx = vidx == 5 ? 0 : vidx + 1;
+    @Override
+    protected void onStop() {
+        stopColorTimer();
+        super.onStop();
+    }
+
+    @Override
+    protected void onDestroy() {
+        // 방어적으로 Timer 정리
+        stopColorTimer();
+
+        // 실행 중인 View 애니메이션 정리
+        for (ImageView imageView : memberImages) {
+            if (imageView != null) {
+                imageView.clearAnimation();
+            }
+        }
+
+        super.onDestroy();
+    }
+
+    @Override
+    protected void onSaveInstanceState(Bundle outState) {
+        outState.putIntArray(
+                KEY_MEMBER_STATES,
+                memberStates.clone()
+        );
+
+        super.onSaveInstanceState(outState);
+    }
+
+    // =========================================================
+    // 구성원 View 및 상태 관리
+    // =========================================================
+
+    private void initializeMemberViews() {
+        for (int i = 0; i < MEMBER_COUNT; i++) {
+            memberImages[i] = findViewById(IMAGE_IDS[i]);
+            statusTextViews[i] = findViewById(STATUS_TEXT_IDS[i]);
+
+            ImageButton button = findViewById(BUTTON_IDS[i]);
+
+            final int memberIndex = i;
+
+            button.setOnClickListener(
+                    view -> onMemberClicked(memberIndex)
+            );
+
+            // 복원된 상태 표시
+            // Activity 재생성 자체로 애니메이션을 실행하지 않음
+            updateMemberStatus(memberIndex, false);
+        }
+    }
+
+    /**
+     * 구성원별 상태 배열을 반환한다.
+     *
+     * index 0~3: 일반 6단계
+     * index 4~5: 연구실을 포함한 7단계
+     */
+    private int[] getStatusResources(int memberIndex) {
+        return memberIndex >= 4 ? EXTENDED_STATES : NORMAL_STATES;
+    }
+
+    /**
+     * 모든 구성원이 공통으로 사용하는 클릭 처리 메서드.
+     */
+    private void onMemberClicked(int memberIndex) {
+        int[] states = getStatusResources(memberIndex);
+
+        memberStates[memberIndex] =
+                (memberStates[memberIndex] + 1) % states.length;
+
+        updateMemberStatus(memberIndex, true);
+    }
+
+    /**
+     * 구성원 상태 문구 및 애니메이션을 갱신한다.
+     */
+    private void updateMemberStatus(
+            int memberIndex,
+            boolean playAnimation
+    ) {
+        int stateIndex = memberStates[memberIndex];
+        int[] states = getStatusResources(memberIndex);
+
+        if (stateIndex < 0 || stateIndex >= states.length) {
+            statusTextViews[memberIndex].setText("");
+            return;
+        }
+
+        // 문자열 리소스를 이용해 상태 표시
+        statusTextViews[memberIndex].setText(
+                states[stateIndex]
+        );
+
+        if (!playAnimation) {
+            return;
+        }
+
+        if (stateIndex == STATE_PRESENT) {
+            playMemberAnimation(
+                    memberIndex,
+                    MOVE1_ANIMATIONS[memberIndex]
+            );
+
+        } else if (stateIndex == STATE_LECTURE) {
+            playMemberAnimation(
+                    memberIndex,
+                    MOVE2_ANIMATIONS[memberIndex]
+            );
+        }
+    }
+
+    /**
+     * 구성원별 애니메이션 재생.
+     */
+    private void playMemberAnimation(
+            int memberIndex,
+            int animationResId
+    ) {
+        Animation animation = AnimationUtils.loadAnimation(
+                getApplicationContext(),
+                animationResId
+        );
+
+        memberImages[memberIndex].startAnimation(animation);
+    }
+
+    /**
+     * 저장된 구성원 상태를 복원한다.
+     */
+    private void restoreMemberStates(Bundle savedInstanceState) {
+        if (savedInstanceState == null) {
+            return;
+        }
+
+        int[] savedStates = savedInstanceState.getIntArray(
+                KEY_MEMBER_STATES
+        );
+
+        if (savedStates == null
+                || savedStates.length != MEMBER_COUNT) {
+            return;
+        }
+
+        for (int i = 0; i < MEMBER_COUNT; i++) {
+            int savedIndex = savedStates[i];
+            int stateCount = getStatusResources(i).length;
+
+            // 잘못된 상태 인덱스에 대한 방어 처리
+            if (savedIndex >= STATE_INITIAL
+                    && savedIndex < stateCount) {
+
+                memberStates[i] = savedIndex;
+
+            } else {
+                memberStates[i] = STATE_INITIAL;
+            }
+        }
+    }
+
+    // =========================================================
+    // RGB 색상 순환 Timer
+    // =========================================================
+
+    private void startColorTimer() {
+        // Timer 중복 생성 방지
+        if (colorTimer != null) {
+            return;
+        }
+
+        final Timer timer = new Timer("OccupancyColorTimer");
+        colorTimer = timer;
+
+        timer.schedule(
+                new TimerTask() {
+                    @Override
+                    public void run() {
+                        runOnUiThread(() -> {
+                            // onStop 이후 남아 있는 UI 작업 무시
+                            // 이전 Timer의 작업도 실행되지 않도록 방지
+                            if (colorTimer != timer) {
+                                return;
+                            }
+
+                            updateStatusTextColors();
+                        });
                     }
-                    time++;
-                    for (int i = 0; i < 3; ++i) {
-                        if (color[i] + v[vidx][i] > 0) {
-                            color[i] += v[vidx][i];
-                        }
-                    }
-                    textView.setTextColor(Color.rgb(color[0], color[1], color[2]));
-                    textView2.setTextColor(Color.rgb(color[0], color[1], color[2]));
-                    textView3.setTextColor(Color.rgb(color[0], color[1], color[2]));
-                    textView4.setTextColor(Color.rgb(color[0], color[1], color[2]));
-                    textView5.setTextColor(Color.rgb(color[0], color[1], color[2]));
-                    textView6.setTextColor(Color.rgb(color[0], color[1], color[2]));
-                });
+                },
+                TIMER_INTERVAL_MS,
+                TIMER_INTERVAL_MS
+        );
+    }
+
+    private void stopColorTimer() {
+        Timer timer = colorTimer;
+
+        // 대기 중인 기존 UI 작업을 먼저 무효화
+        colorTimer = null;
+
+        if (timer != null) {
+            timer.cancel();
+            timer.purge();
+        }
+    }
+
+    /**
+     * 기존 RGB 색상 순환 알고리즘 유지.
+     * 반드시 UI 스레드에서 실행한다.
+     */
+    private void updateStatusTextColors() {
+        if (colorTime != 0 && colorTime % TICK == 0) {
+            colorVectorIndex =
+                    colorVectorIndex == COLOR_VECTORS.length - 1
+                            ? 0
+                            : colorVectorIndex + 1;
+        }
+
+        colorTime++;
+
+        for (int i = 0; i < 3; i++) {
+            int nextColor =
+                    rgbColor[i] + COLOR_VECTORS[colorVectorIndex][i];
+
+            // 기존 코드의 색상 변화 조건 유지
+            if (nextColor > 0) {
+                rgbColor[i] = nextColor;
             }
+        }
 
-        };
-        timer.schedule(timerTask,17,17);
+        int textColor = Color.rgb(
+                rgbColor[0],
+                rgbColor[1],
+                rgbColor[2]
+        );
 
-        btn1.setOnClickListener(new View.OnClickListener() {
-
-            int i = 0;
-
-            public void onClick(View v) {
-                if (i == 0) {
-                    textView.setText("재실");
-                    Animation kkhmove1 = AnimationUtils.loadAnimation(getApplicationContext(), R.anim.kkhmove1);
-                    imageView.startAnimation(kkhmove1);
-                    i++;
-                }
-                else if (i == 1) {
-                    textView.setText("회의");
-
-                    /*Animation test = AnimationUtils.loadAnimation(getApplicationContext(), R.anim.test);
-                    imageView.startAnimation(test);*/
-
-                    i++;
-                }
-                else if (i == 2) {
-                    textView.setText("강의");
-                    Animation kkhmove2 = AnimationUtils.loadAnimation(getApplicationContext(), R.anim.kkhmove2);
-                    imageView.startAnimation(kkhmove2);
-                    i++;
-                }
-                else if (i == 3) {
-                    textView.setText("교내");
-                    i++;
-                }
-                else if (i == 4) {
-                    textView.setText("교외");
-                    i++;
-                }
-                else {
-                    textView.setText("퇴근");
-                    i = 0;
-                }
-            }
-        });
-
-        btn2.setOnClickListener(new View.OnClickListener() {
-
-            int i = 0;
-
-            public void onClick(View v) {
-                if (i == 0) {
-                    textView2.setText("재실");
-                    Animation jswmove1 = AnimationUtils.loadAnimation(getApplicationContext(), R.anim.jswmove1);
-                    imageView2.startAnimation(jswmove1);
-                    i++;
-                }
-                else if (i == 1) {
-                    textView2.setText("회의");
-                    i++;
-                }
-                else if (i == 2) {
-                    textView2.setText("강의");
-                    Animation jswmove2 = AnimationUtils.loadAnimation(getApplicationContext(), R.anim.jswmove2);
-                    imageView2.startAnimation(jswmove2);
-                    i++;
-                }
-                else if (i == 3) {
-                    textView2.setText("교내");
-                    i++;
-                }
-                else if (i == 4) {
-                    textView2.setText("교외");
-                    i++;
-                }
-                else {
-                    textView2.setText("퇴근");
-                    i = 0;
-                }
-            }
-        });
-
-        btn3.setOnClickListener(new View.OnClickListener() {
-
-            int i = 0;
-
-            public void onClick(View v) {
-                if (i == 0) {
-                    textView3.setText("재실");
-                    Animation hhsmove1 = AnimationUtils.loadAnimation(getApplicationContext(), R.anim.hhsmove1);
-                    imageView3.startAnimation(hhsmove1);
-                    i++;
-                }
-                else if (i == 1) {
-                    textView3.setText("회의");
-                    i++;
-                }
-                else if (i == 2) {
-                    textView3.setText("강의");
-                    Animation hhsmove2 = AnimationUtils.loadAnimation(getApplicationContext(), R.anim.hhsmove2);
-                    imageView3.startAnimation(hhsmove2);
-                    i++;
-                }
-                else if (i == 3) {
-                    textView3.setText("교내");
-                    i++;
-                }
-                else if (i == 4) {
-                    textView3.setText("교외");
-                    i++;
-                }
-                else {
-                    textView3.setText("퇴근");
-                    i = 0;
-                }
-            }
-        });
-
-        btn4.setOnClickListener(new View.OnClickListener() {
-
-            int i = 0;
-
-            public void onClick(View v) {
-                if (i == 0) {
-                    textView4.setText("재실");
-                    Animation sshmove1 = AnimationUtils.loadAnimation(getApplicationContext(), R.anim.sshmove1);
-                    imageView4.startAnimation(sshmove1);
-                    i++;
-                }
-                else if (i == 1) {
-                    textView4.setText("회의");
-                    i++;
-                }
-                else if (i == 2) {
-                    textView4.setText("강의");
-                    Animation sshmove2 = AnimationUtils.loadAnimation(getApplicationContext(), R.anim.sshmove2);
-                    imageView4.startAnimation(sshmove2);
-                    i++;
-                }
-                else if (i == 3) {
-                    textView4.setText("교내");
-                    i++;
-                }
-                else if (i == 4) {
-                    textView4.setText("교외");
-                    i++;
-                }
-                else {
-                    textView4.setText("퇴근");
-                    i = 0;
-                }
-            }
-        });
-
-        btn5.setOnClickListener(new View.OnClickListener() {
-
-            int i = 0;
-
-            public void onClick(View v) {
-                if (i == 0) {
-                    textView5.setText("재실");
-                    Animation drchangmove1 = AnimationUtils.loadAnimation(getApplicationContext(), R.anim.drchangmove1);
-                    imageView5.startAnimation(drchangmove1);
-/*
-                    if(aniDanceDrawable5 != null) {
-                        aniDanceDrawable5.start();
-                        try {
-                            aniDanceDrawable5.wait();
-                        } catch (InterruptedException e) {
-                            e.printStackTrace();
-                        }
-                    }*/
-                    /*else {
-                        Toast.makeText(this, "애니메이션 실패!!", Toast.LENGTH_SHORT).show();
-                    }*/
-
-                    i++;
-                }
-                else if (i == 1) {
-                    textView5.setText("회의");
-                    i++;
-                }
-                else if (i == 2) {
-                    textView5.setText("강의");
-                    Animation drchangmove2 = AnimationUtils.loadAnimation(getApplicationContext(), R.anim.drchangmove2);
-                    imageView5.startAnimation(drchangmove2);
-                    i++;
-                }
-                else if (i == 3) {
-                    textView5.setText("교내");
-                    i++;
-                }
-                else if (i == 4) {
-                    textView5.setText("교외");
-                    i++;
-                }
-                else if (i == 5) {
-                    textView5.setText("연구실");
-                    i++;
-                }
-                else {
-                    textView5.setText("퇴근");
-                    i = 0;
-                }
-            }
-        });
-
-        btn6.setOnClickListener(new View.OnClickListener() {
-
-            int i = 0;
-
-            public void onClick(View v) {
-                if (i == 0) {
-                    textView6.setText("재실");
-                    Animation rwjmove1 = AnimationUtils.loadAnimation(getApplicationContext(), R.anim.rwjmove1);
-                    imageView6.startAnimation(rwjmove1);
-                    i++;
-                }
-                else if (i == 1) {
-                    textView6.setText("회의");
-                    i++;
-                }
-                else if (i == 2) {
-                    textView6.setText("강의");
-                    Animation rwjmove2 = AnimationUtils.loadAnimation(getApplicationContext(), R.anim.rwjmove2);
-                    imageView6.startAnimation(rwjmove2);
-                    i++;
-                }
-                else if (i == 3) {
-                    textView6.setText("교내");
-                    i++;
-                }
-                else if (i == 4) {
-                    textView6.setText("교외");
-                    i++;
-                }
-                else if (i == 5) {
-                    textView6.setText("연구실");
-                    i++;
-                }
-                else {
-                    textView6.setText("퇴근");
-                    i = 0;
-                }
-            }
-        });
-
+        // 구성원 6명의 상태 문구 색상을 일괄 변경
+        for (TextView textView : statusTextViews) {
+            textView.setTextColor(textColor);
+        }
     }
 }

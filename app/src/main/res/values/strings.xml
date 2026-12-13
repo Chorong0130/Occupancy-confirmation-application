@@ -1,3 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">My Application</string>
+
+    <!-- 애플리케이션 이름 -->
+    <string name="app_name">연구실 재실 현황</string>
+
+    <!-- 구성원 상태 -->
+    <string name="status_present">재실</string>
+    <string name="status_meeting">회의</string>
+    <string name="status_lecture">강의</string>
+    <string name="status_on_campus">교내</string>
+    <string name="status_off_campus">교외</string>
+    <string name="status_lab">연구실</string>
+    <string name="status_off_work">퇴근</string>
+
+    <!-- 구성원 이름 -->
+    <string name="member_1">김경하</string>
+    <string name="member_2">정문성</string>
+    <string name="member_3">윤수인</string>
+    <string name="member_4">공석</string>
+    <string name="member_5">Dr.장윤석</string>
+    <string name="member_6">Dr.류욱재</string>
+
+    <!-- 안내 문구 -->
+    <string name="instruction_change_status">구성원 버튼을 터치하여 현재 상태를 변경하세요.</string>
+    <string name="instruction_cycle_status">버튼을 터치할 때마다 다음 상태로 변경됩니다.</string>
+
 </resources>
